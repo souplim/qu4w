@@ -44,7 +44,9 @@ create trigger on_auth_user_created
 -- 영화
 -- ---------------------------------------------------------------------------
 -- 회원이 TMDB 에서 골라 등록한다. 같은 영화가 두 번 등록되지 않도록 tmdb_id 가 유일하다.
--- 등록 뒤에는 고치거나 지우는 화면이 없다. 정리는 대시보드에서 한다.
+-- 등록할 때 모임 날짜·시간·장소를 함께 정할 수 있다(모두 선택). 등록 뒤에는 등록한 회원이
+-- 모임 정보만 고칠 수 있다. TMDB 에서 온 제목·포스터 등은 고치지 않는다.
+-- 등록한 회원은 지울 수 있고, 그 영화의 리뷰·질문도 함께 지워진다(on delete cascade).
 
 create table if not exists public.movies (
   id             uuid primary key default gen_random_uuid(),
@@ -61,6 +63,21 @@ create table if not exists public.movies (
 );
 
 create index if not exists movies_created_at_idx on public.movies (created_at desc);
+
+-- 모임 정보. 이미 만든 테이블에도 붙도록 create table 밖에서 더한다.
+-- 날짜·시간은 한국 시간 기준 벽시계 값이라 시간대가 없는 date · time 으로 둔다.
+alter table public.movies add column if not exists meeting_date  date;
+alter table public.movies add column if not exists meeting_time  time;
+alter table public.movies add column if not exists meeting_place text not null default '';
+
+alter table public.movies drop constraint if exists movies_meeting_place_len;
+alter table public.movies add constraint movies_meeting_place_len
+  check (char_length(meeting_place) <= 100 and meeting_place = btrim(meeting_place));
+
+-- 시간만 있고 날짜가 없는 모임은 뜻이 없다.
+alter table public.movies drop constraint if exists movies_meeting_time_needs_date;
+alter table public.movies add constraint movies_meeting_time_needs_date
+  check (meeting_time is null or meeting_date is not null);
 
 -- ---------------------------------------------------------------------------
 -- 리뷰 (별점 + 한 줄 평)
@@ -84,20 +101,27 @@ create index if not exists reviews_movie_idx on public.reviews (movie_id, create
 -- ---------------------------------------------------------------------------
 -- 질문
 -- ---------------------------------------------------------------------------
--- 영화를 두고 나누고 싶은 질문. 답글은 없다. 쓴 사람만 지울 수 있다.
+-- 영화를 두고 나누고 싶은 질문. 답글은 없다. 쓴 사람만 고치고 지울 수 있다.
 
 create table if not exists public.questions (
   id         uuid primary key default gen_random_uuid(),
   movie_id   uuid not null references public.movies (id) on delete cascade,
   author_id  uuid not null default auth.uid() references public.profiles (id) on delete cascade,
   body       text not null check (char_length(btrim(body)) between 2 and 1000),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
+
+-- 수정 기능 전에 만든 프로젝트용. 기존 질문은 고친 적이 없으니 작성 시각으로 채운다.
+alter table public.questions add column if not exists updated_at timestamptz;
+update public.questions set updated_at = created_at where updated_at is null;
+alter table public.questions alter column updated_at set default now();
+alter table public.questions alter column updated_at set not null;
 
 create index if not exists questions_movie_idx on public.questions (movie_id, created_at desc);
 
 -- ---------------------------------------------------------------------------
--- 리뷰 수정 시각
+-- 리뷰·질문 수정 시각
 -- ---------------------------------------------------------------------------
 
 create or replace function public.touch_updated_at()
@@ -114,6 +138,11 @@ $$;
 drop trigger if exists reviews_touch_updated_at on public.reviews;
 create trigger reviews_touch_updated_at
   before update on public.reviews
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists questions_touch_updated_at on public.questions;
+create trigger questions_touch_updated_at
+  before update on public.questions
   for each row execute function public.touch_updated_at();
 
 -- ---------------------------------------------------------------------------
@@ -134,6 +163,10 @@ select
   m.release_year,
   m.poster_path,
   m.overview,
+  m.created_by,
+  m.meeting_date,
+  m.meeting_time,
+  m.meeting_place,
   m.created_at,
   coalesce(r.review_count, 0)   as review_count,
   r.average_score,
@@ -164,7 +197,7 @@ drop policy if exists "profiles 누구나 읽기" on public.profiles;
 create policy "profiles 누구나 읽기" on public.profiles
   for select to anon, authenticated using (true);
 
--- 영화: 누구나 읽고, 회원은 자기 이름으로 등록한다.
+-- 영화: 누구나 읽고, 회원은 자기 이름으로 등록하고, 자기가 등록한 영화만 고치고 지운다.
 drop policy if exists "movies 누구나 읽기" on public.movies;
 create policy "movies 누구나 읽기" on public.movies
   for select to anon, authenticated using (true);
@@ -172,6 +205,16 @@ create policy "movies 누구나 읽기" on public.movies
 drop policy if exists "movies 회원 등록" on public.movies;
 create policy "movies 회원 등록" on public.movies
   for insert to authenticated with check (created_by = (select auth.uid()));
+
+drop policy if exists "movies 등록자 수정" on public.movies;
+create policy "movies 등록자 수정" on public.movies
+  for update to authenticated
+  using (created_by = (select auth.uid()))
+  with check (created_by = (select auth.uid()));
+
+drop policy if exists "movies 등록자 삭제" on public.movies;
+create policy "movies 등록자 삭제" on public.movies
+  for delete to authenticated using (created_by = (select auth.uid()));
 
 -- 리뷰: 누구나 읽고, 자기 리뷰만 쓰고 고치고 지운다.
 drop policy if exists "reviews 누구나 읽기" on public.reviews;
@@ -192,7 +235,7 @@ drop policy if exists "reviews 본인 삭제" on public.reviews;
 create policy "reviews 본인 삭제" on public.reviews
   for delete to authenticated using (author_id = (select auth.uid()));
 
--- 질문: 누구나 읽고, 자기 질문만 쓰고 지운다. 수정은 없다.
+-- 질문: 누구나 읽고, 자기 질문만 쓰고 고치고 지운다.
 drop policy if exists "questions 누구나 읽기" on public.questions;
 create policy "questions 누구나 읽기" on public.questions
   for select to anon, authenticated using (true);
@@ -200,6 +243,12 @@ create policy "questions 누구나 읽기" on public.questions
 drop policy if exists "questions 본인 작성" on public.questions;
 create policy "questions 본인 작성" on public.questions
   for insert to authenticated with check (author_id = (select auth.uid()));
+
+drop policy if exists "questions 본인 수정" on public.questions;
+create policy "questions 본인 수정" on public.questions
+  for update to authenticated
+  using (author_id = (select auth.uid()))
+  with check (author_id = (select auth.uid()));
 
 drop policy if exists "questions 본인 삭제" on public.questions;
 create policy "questions 본인 삭제" on public.questions
@@ -218,14 +267,20 @@ revoke all on public.profiles, public.movies, public.reviews, public.questions, 
 grant select on public.profiles, public.movies, public.reviews, public.questions, public.movie_summaries
   to anon, authenticated;
 
-grant insert (tmdb_id, title, original_title, release_year, poster_path, overview)
+grant insert (tmdb_id, title, original_title, release_year, poster_path, overview,
+              meeting_date, meeting_time, meeting_place)
   on public.movies to authenticated;
+-- 영화는 모임 정보만 고칠 수 있다. 제목·포스터·등록자를 바꾸는 update 는 권한 단계에서 막힌다.
+grant update (meeting_date, meeting_time, meeting_place) on public.movies to authenticated;
+grant delete on public.movies to authenticated;
 
 grant insert (movie_id, score, body) on public.reviews to authenticated;
 grant update (score, body)           on public.reviews to authenticated;
 grant delete                         on public.reviews to authenticated;
 
 grant insert (movie_id, body) on public.questions to authenticated;
+-- 질문은 본문만 고칠 수 있다.
+grant update (body)           on public.questions to authenticated;
 grant delete                  on public.questions to authenticated;
 
 -- public 스키마의 함수는 Data API 의 RPC 로도 노출된다. 트리거 전용이므로 직접 부를 수 없게 한다.
