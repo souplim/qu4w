@@ -1,0 +1,117 @@
+/* dialog 는 기본이 content 크기다. 뷰포트를 덮는 그리드로 바꿔 패널을 중앙에 세운다. */
+.confirm {
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: var(--space-gutter);
+  border: none;
+  background: transparent;
+}
+
+.confirm[open] {
+  display: grid;
+  place-items: center;
+}
+
+.confirm::backdrop {
+  background-color: rgb(28 26 22 / 45%);
+  backdrop-filter: blur(3px);
+  animation: confirm-veil var(--duration-normal) var(--ease-out-expo);
+}
+
+.confirm__panel {
+  position: relative;
+  width: 100%;
+  max-width: 24rem;
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-lg);
+    background-color: var(--color-surface);
+  box-shadow: var(--shadow-lift);
+  animation: confirm-rise var(--duration-normal) var(--ease-out-back);
+}
+
+/* 위쪽 가장자리에 액센트 한 줄. 이 모달이 경고라는 걸 색으로 말한다. */
+.confirm__panel::before {
+  content: '';
+  position: absolute;
+  inset-inline: var(--space-5);
+  top: 0;
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-danger);
+}
+
+.confirm--primary .confirm__panel::before {
+  background-color: var(--color-ink);
+}
+
+.confirm__eyebrow {
+  margin-bottom: var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.confirm--primary .confirm__eyebrow {
+  color: var(--color-text-muted);
+}
+
+.confirm__title {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 800;
+}
+
+.confirm__body {
+  margin-top: var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.65;
+}
+
+.confirm__error {
+  margin-top: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--color-danger);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background-color: color-mix(in srgb, var(--color-danger) 10%, transparent);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+}
+
+.confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+}
+
+/* 좁은 화면에서는 버튼을 가로로 꽉 채워 탭 타깃을 크게 잡는다 */
+@media (width <= 24rem) {
+  .confirm__actions {
+    flex-direction: column-reverse;
+  }
+
+  .confirm__actions .btn {
+    width: 100%;
+  }
+}
+
+@keyframes confirm-veil {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes confirm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+}

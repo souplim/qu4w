@@ -1,0 +1,30 @@
+.auth-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  max-width: 26rem;
+  padding-top: var(--space-8);
+}
+
+.auth-layout__title {
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 800;
+}
+
+.auth-layout__lead {
+  margin-top: calc(var(--space-3) * -1);
+  color: var(--color-text-muted);
+}
+
+.auth-layout__switch {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.auth-layout__switch a {
+  color: var(--color-text);
+  font-weight: 700;
+}

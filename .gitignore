@@ -1,0 +1,16 @@
+# 의존성 / 빌드 산출물
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# 환경 변수 (.env.example 만 커밋한다)
+.env
+.env.local
+.env.*.local
+
+# Vercel CLI
+.vercel
+
+# OS
+.DS_Store

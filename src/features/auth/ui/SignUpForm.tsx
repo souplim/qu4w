@@ -1,0 +1,87 @@
+import { useMutation } from '@tanstack/react-query';
+import { type FormEvent, useState } from 'react';
+import { Button, InputField } from '~/shared/ui';
+import { signUp } from '../api/authApi';
+import {
+  type FieldErrors,
+  NICKNAME_RULE,
+  PASSWORD_MIN,
+  type SignUpInput,
+  hasErrors,
+  validateSignUp,
+} from '../model/validation';
+import './auth-form.css';
+
+interface SignUpFormProps {
+  /** 바로 로그인된 경우. 이메일 확인이 필요하면 폼이 스스로 안내 문구로 바뀐다. */
+  onSignedIn: () => void;
+}
+
+export function SignUpForm({ onSignedIn }: SignUpFormProps) {
+  const [input, setInput] = useState<SignUpInput>({ email: '', password: '', nickname: '' });
+  const [errors, setErrors] = useState<FieldErrors<SignUpInput>>({});
+  const mutation = useMutation({
+    mutationFn: signUp,
+    onSuccess: (result) => {
+      if (!result.needsEmailConfirmation) onSignedIn();
+    },
+  });
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const nextErrors = validateSignUp(input);
+    setErrors(nextErrors);
+    if (!hasErrors(nextErrors)) mutation.mutate(input);
+  }
+
+  if (mutation.data?.needsEmailConfirmation === true) {
+    return (
+      <div className="auth-form auth-form--done" role="status">
+        <p className="auth-form__done-title">메일함을 확인해 주세요</p>
+        <p>
+          <strong>{input.email}</strong> 로 가입 확인 링크를 보냈어요. 링크를 누르면 이 사이트로 돌아와
+          로그인됩니다.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <form className="auth-form" onSubmit={handleSubmit} noValidate>
+      <InputField
+        label="닉네임"
+        hint={`리뷰와 질문 옆에 보여요. ${NICKNAME_RULE.min}~${NICKNAME_RULE.max}자`}
+        autoComplete="nickname"
+        maxLength={NICKNAME_RULE.max}
+        value={input.nickname}
+        error={errors.nickname ?? null}
+        onChange={(event) => setInput({ ...input, nickname: event.target.value })}
+      />
+      <InputField
+        label="이메일"
+        type="email"
+        autoComplete="email"
+        value={input.email}
+        error={errors.email ?? null}
+        onChange={(event) => setInput({ ...input, email: event.target.value })}
+      />
+      <InputField
+        label="비밀번호"
+        type="password"
+        autoComplete="new-password"
+        hint={`${PASSWORD_MIN}자 이상`}
+        value={input.password}
+        error={errors.password ?? null}
+        onChange={(event) => setInput({ ...input, password: event.target.value })}
+      />
+      {mutation.isError && (
+        <p className="auth-form__error" role="alert">
+          {mutation.error.message}
+        </p>
+      )}
+      <Button type="submit" size="lg" disabled={mutation.isPending}>
+        {mutation.isPending ? '가입하는 중' : '가입하기'}
+      </Button>
+    </form>
+  );
+}

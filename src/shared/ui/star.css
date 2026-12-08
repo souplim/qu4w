@@ -1,0 +1,78 @@
+.stars {
+  --star-size: 1rem;
+  display: inline-flex;
+  gap: calc(var(--star-size) * 0.12);
+  vertical-align: middle;
+}
+
+.stars--sm {
+  --star-size: 0.8125rem;
+}
+
+.stars--lg {
+  --star-size: 2rem;
+}
+
+/*
+ * 별 모양은 마스크로 찍고 배경 그라디언트로 칠한다.
+ * 반 별은 왼쪽 50% 만 액센트, 나머지는 빈 별 색.
+ */
+.star {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--star-size);
+  height: var(--star-size);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5L7 14.3l-5.3-5 7.2-.9z'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  background: var(--color-line);
+}
+
+.star--full {
+  background: var(--color-accent);
+}
+
+.star--half {
+  background: linear-gradient(90deg, var(--color-accent) 50%, var(--color-line) 50%);
+}
+
+.star-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.star-input__track {
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
+.star-input__track .star {
+  transition: transform var(--duration-fast) var(--ease-out-back);
+}
+
+.star-input__track .star:hover {
+  transform: scale(1.12);
+}
+
+.star-input__hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+}
+
+.star-input__hit--left {
+  left: 0;
+}
+
+.star-input__hit--right {
+  right: 0;
+}
+
+.star-input__value {
+  min-width: 3ch;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
