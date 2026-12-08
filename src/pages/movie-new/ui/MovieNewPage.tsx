@@ -1,28 +1,27 @@
 import { Navigate } from 'react-router-dom';
 import { useViewer } from '~/entities/viewer';
 import { MovieSearch } from '~/features/register-movie';
-import { LoadingBlock } from '~/shared/ui';
-import './movie-new-page.css';
+import { LoadingBlock, Page, PageHeading } from '~/shared/ui';
 
 export function MovieNewPage() {
   const viewer = useViewer();
   if (viewer.status === 'loading') {
     return (
-      <main className="app-main">
+      <Page>
         <LoadingBlock />
-      </main>
+      </Page>
     );
   }
   if (viewer.status === 'guest') return <Navigate to="/sign-in?next=%2Fmovies%2Fnew" replace />;
 
   return (
-    <main className="app-main movie-new">
-      <header className="movie-new__head">
-        <p className="movie-new__eyebrow">영화 등록</p>
-        <h1 className="movie-new__title">어떤 영화를 함께 이야기할까요?</h1>
-        <p className="movie-new__lead">TMDB 에서 찾아 고르면 포스터와 줄거리가 함께 등록됩니다.</p>
-      </header>
+    <Page width="narrow" className="flex flex-col gap-8">
+      <PageHeading
+        eyebrow="영화 등록"
+        title="어떤 영화를 함께 이야기할까요?"
+        lead="제목으로 찾아 고른 뒤, 모임 날짜와 장소를 정해 등록합니다."
+      />
       <MovieSearch />
-    </main>
+    </Page>
   );
 }

@@ -8,7 +8,8 @@ export interface Review {
   /** 한 줄 평. 별점만 남기면 빈 문자열 */
   body: string;
   createdAt: string;
-  isEdited: boolean;
+  /** 고친 적이 없으면 null */
+  updatedAt: string | null;
 }
 
 export interface ReviewInput {

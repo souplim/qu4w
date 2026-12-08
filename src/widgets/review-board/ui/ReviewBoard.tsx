@@ -5,7 +5,6 @@ import { ReviewItem, ScoreSummary, findMine, scoreDistribution, useReviews } fro
 import { useViewer } from '~/entities/viewer';
 import { DeleteReviewButton, ReviewForm } from '~/features/write-review';
 import { Button, EmptyBlock, ErrorBlock, LoadingBlock } from '~/shared/ui';
-import './review-board.css';
 
 interface ReviewBoardProps {
   movie: MovieSummary;
@@ -31,16 +30,16 @@ export function ReviewBoard({ movie }: ReviewBoardProps) {
   const others = reviews.filter((review) => review.id !== mine?.id);
 
   return (
-    <div className="review-board">
+    <div className="flex flex-col gap-12">
       <ScoreSummary
         averageScore={movie.averageScore}
         reviewCount={movie.reviewCount}
         distribution={scoreDistribution(reviews)}
       />
 
-      <section className="review-board__mine" aria-label="내 리뷰">
+      <section aria-label="내 리뷰">
         {viewer.status === 'guest' && (
-          <p className="review-board__prompt">
+          <p className="rounded-xl bg-muted/60 px-5 py-4 text-muted-foreground [&_a]:font-semibold [&_a]:text-primary [&_a]:underline-offset-4 [&_a:hover]:underline">
             <Link to={`/sign-in?next=${encodeURIComponent(location.pathname)}`}>로그인</Link>하고 별점을
             남겨 보세요.
           </p>
@@ -71,13 +70,13 @@ export function ReviewBoard({ movie }: ReviewBoardProps) {
       </section>
 
       <section aria-labelledby="others-heading">
-        <h3 id="others-heading" className="review-board__heading">
-          {mine === null ? '리뷰' : '다른 회원의 리뷰'} <span>{others.length}</span>
+        <h3 id="others-heading" className="mb-3 text-sm font-semibold">
+          {mine === null ? '리뷰' : '다른 회원의 리뷰'} <span className="text-muted-foreground tabular-nums">{others.length}</span>
         </h3>
         {others.length === 0 ? (
           <EmptyBlock>아직 다른 리뷰가 없어요.</EmptyBlock>
         ) : (
-          <div className="review-board__list">
+          <div className="flex flex-col gap-3">
             {others.map((review) => (
               <ReviewItem key={review.id} review={review} />
             ))}

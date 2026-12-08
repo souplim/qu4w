@@ -27,6 +27,11 @@ export async function createQuestion(movieId: string, body: string): Promise<voi
   unwrap(result, '질문 등록');
 }
 
+export async function updateQuestion(id: string, body: string): Promise<void> {
+  const result = await supabase.from('questions').update({ body: body.trim() }).eq('id', id).select('id').single();
+  unwrap(result, '질문 수정');
+}
+
 export async function deleteQuestion(id: string): Promise<void> {
   const result = await supabase.from('questions').delete().eq('id', id).select('id').single();
   unwrap(result, '질문 삭제');

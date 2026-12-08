@@ -1,9 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
-import { Button, InputField } from '~/shared/ui';
+import { Button, FormError, InputField, Spinner } from '~/shared/ui';
 import { signIn } from '../api/authApi';
 import { type FieldErrors, type SignInInput, hasErrors, validateSignIn } from '../model/validation';
-import './auth-form.css';
 
 interface SignInFormProps {
   onSuccess: () => void;
@@ -22,7 +21,7 @@ export function SignInForm({ onSuccess }: SignInFormProps) {
   }
 
   return (
-    <form className="auth-form" onSubmit={handleSubmit} noValidate>
+    <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
       <InputField
         label="이메일"
         type="email"
@@ -40,12 +39,11 @@ export function SignInForm({ onSuccess }: SignInFormProps) {
         onChange={(event) => setInput({ ...input, password: event.target.value })}
       />
       {mutation.isError && (
-        <p className="auth-form__error" role="alert">
-          {mutation.error.message}
-        </p>
+        <FormError>{mutation.error.message}</FormError>
       )}
-      <Button type="submit" size="lg" disabled={mutation.isPending}>
-        {mutation.isPending ? '로그인 중' : '로그인'}
+      <Button type="submit" size="lg" className="mt-1 h-11" disabled={mutation.isPending}>
+        {mutation.isPending && <Spinner aria-hidden="true" role="presentation" />}
+        로그인
       </Button>
     </form>
   );

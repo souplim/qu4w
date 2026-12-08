@@ -1,122 +1,130 @@
-@import './tokens.css';
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/**
+ * 심야 상영관 — 검정 바탕 위에 보라 조명 하나.
+ *
+ * 색은 검정 계열(바탕·표면·선·글자)과 보라 계열(행동·현재 위치·별점) 두 갈래뿐이다.
+ * 포스터가 화면의 색을 담당하므로 바탕은 물러나 있고, 보라는 행동과 평가에만 켠다.
+ * 토큰 이름은 shadcn/ui 규약을 따른다 — 컴포넌트를 추가로 받아도 그대로 맞물린다.
+ */
+:root {
+  color-scheme: dark;
+
+  --radius: 0.625rem;
+
+  /* 검정 — 바닥에서 카드로 갈수록 한 단계씩 밝아진다 */
+  --background: oklch(0.135 0 0);
+  --foreground: oklch(0.96 0 0);
+  --card: oklch(0.17 0 0);
+  --card-foreground: oklch(0.96 0 0);
+  --popover: oklch(0.17 0 0);
+  --popover-foreground: oklch(0.96 0 0);
+  --secondary: oklch(0.22 0 0);
+  --secondary-foreground: oklch(0.96 0 0);
+  --muted: oklch(0.22 0 0);
+  --muted-foreground: oklch(0.66 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+
+  /* 보라 — 명도를 낮추고 채도를 올린 어둡고 진한 보라. 채움(버튼·뱃지)은 primary, 은은한 바탕(hover·선택)은 accent */
+  --primary: oklch(0.42 0.21 298);
+  --primary-foreground: oklch(0.985 0 0);
+  --accent: oklch(0.22 0.085 298);
+  --accent-foreground: oklch(0.96 0 0);
+  --ring: oklch(0.6 0.18 298);
+
+  /* 평가 — 별점·평균 점수. 보라를 한 톤 밝혀 검정 위에서 읽히게 한다 */
+  --rating: oklch(0.76 0.125 300);
+
+  /* 되돌릴 수 없는 행동 — 경고에만 쓰는 기능색 */
+  --destructive: oklch(0.64 0.2 22);
 }
 
-* {
-  margin: 0;
+@theme inline {
+  --font-sans:
+    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
+    'Malgun Gothic', sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-rating: var(--rating);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  /* 제목 크기. display 는 페이지 제목(24~36px), hero 는 영화 상세의 작품 제목(32~56px) */
+  --text-display: clamp(1.5rem, 1.3rem + 1vw, 2.25rem);
+  --text-display--line-height: 1.2;
+  --text-hero: clamp(2rem, 1.5rem + 2.5vw, 3.5rem);
+  --text-hero--line-height: 1.1;
+  --text-score: clamp(3rem, 2rem + 5vw, 5.5rem);
+  --text-score--line-height: 1;
+
+  --shadow-poster: 0 1px 2px rgb(0 0 0 / 40%), 0 12px 28px -14px rgb(0 0 0 / 80%);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 40%), 0 22px 40px -18px rgb(0 0 0 / 90%);
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  min-height: 100dvh;
-  background-color: var(--color-paper);
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: 1.6;
-  /* 한글은 어절 단위로 줄을 바꾼다. 너무 긴 단어만 어쩔 수 없이 쪼갠다. */
-  word-break: keep-all;
-  overflow-wrap: break-word;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  background-image: var(--texture-grain);
-  opacity: 0.05;
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-
-img,
-svg {
-  display: block;
-  max-width: 100%;
-}
-
-input,
-button,
-textarea,
-select {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  border: none;
-  background: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-a {
-  color: inherit;
-}
-
-h1,
-h2,
-h3 {
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-p {
-  text-wrap: pretty;
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.app-shell {
-  display: flex;
-  flex-direction: column;
-  min-height: 100dvh;
-}
-
-.app-main {
-  flex: 1;
-  width: 100%;
-  max-width: var(--layout-max);
-  margin-inline: auto;
-  padding: var(--space-6) var(--space-gutter) var(--space-8);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
 
-.app-footer {
-  padding: var(--space-5) var(--space-gutter);
-  border-top: 1px solid var(--color-line);
-  color: var(--color-text-faint);
-  font-size: var(--text-xs);
-  text-align: center;
+  body {
+    @apply min-h-dvh overflow-x-hidden bg-background font-sans text-foreground antialiased;
+    line-height: 1.6;
+    /* 한글은 어절 단위로 줄을 바꾼다. 너무 긴 단어만 어쩔 수 없이 쪼갠다. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* 필름 그레인. 검정 단색이 밋밋해지는 걸 막는 최소한의 질감. */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }

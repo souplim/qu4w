@@ -1,9 +1,19 @@
 import { type FormEvent, useState } from 'react';
 import { REVIEW_BODY_RULE, type Review } from '~/entities/review';
 import { countChars, validateLength } from '~/shared/lib';
-import { Button, StarInput, TextAreaField } from '~/shared/ui';
+import {
+  Button,
+  Card,
+  CardContent,
+  FieldError,
+  FieldLegend,
+  FieldSet,
+  FormError,
+  Spinner,
+  StarInput,
+  TextAreaField,
+} from '~/shared/ui';
 import { useSaveReview } from '../api/mutations';
-import './review-form.css';
 
 interface ReviewFormProps {
   movieId: string;
@@ -43,47 +53,46 @@ export function ReviewForm({ movieId, existing, onDone, onCancel }: ReviewFormPr
   }
 
   return (
-    <form className="review-form" onSubmit={handleSubmit} noValidate>
-      <fieldset className="review-form__score">
-        <legend className="review-form__legend">{existing === undefined ? '이 영화, 몇 점인가요?' : '별점 고치기'}</legend>
-        <StarInput
-          value={score}
-          disabled={save.isPending}
-          onChange={(next) => {
-            setScore(next);
-            setScoreError(null);
-          }}
-        />
-        {scoreError !== null && (
-          <span className="review-form__error" role="alert">
-            {scoreError}
-          </span>
-        )}
-      </fieldset>
-      <TextAreaField
-        label="한 줄 평"
-        hint={`선택 · ${countChars(body)}/${REVIEW_BODY_RULE.max}자`}
-        placeholder="어떤 장면이 남았나요? 결말을 말할 땐 스포일러라고 먼저 적어 주세요."
-        value={body}
-        error={bodyError}
-        disabled={save.isPending}
-        onChange={(event) => setBody(event.target.value)}
-      />
-      {save.isError && (
-        <p className="review-form__error" role="alert">
-          {save.error.message}
-        </p>
-      )}
-      <div className="review-form__actions">
-        {onCancel !== undefined && (
-          <Button variant="ghost" onClick={onCancel} disabled={save.isPending}>
-            취소
-          </Button>
-        )}
-        <Button type="submit" disabled={save.isPending}>
-          {save.isPending ? '저장하는 중' : existing === undefined ? '리뷰 남기기' : '고친 내용 저장'}
-        </Button>
-      </div>
-    </form>
+    <Card className="border-primary/30">
+      <CardContent>
+        <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+          <FieldSet className="gap-2">
+            <FieldLegend className="text-lg font-bold">이 영화, 몇 점인가요?</FieldLegend>
+            <StarInput
+              value={score}
+              disabled={save.isPending}
+              onChange={(next) => {
+                setScore(next);
+                setScoreError(null);
+              }}
+            />
+            {scoreError !== null && <FieldError role="alert">{scoreError}</FieldError>}
+          </FieldSet>
+          <TextAreaField
+            label="한 줄 평"
+            hint={`선택 · ${countChars(body)}/${REVIEW_BODY_RULE.max}자`}
+            placeholder="어떤 장면이 남았나요? 결말을 말할 땐 스포일러라고 먼저 적어 주세요."
+            value={body}
+            error={bodyError}
+            disabled={save.isPending}
+            onChange={(event) => setBody(event.target.value)}
+          />
+          {save.isError && (
+            <FormError>{save.error.message}</FormError>
+          )}
+          <div className="flex justify-end gap-2">
+            {onCancel !== undefined && (
+              <Button variant="ghost" onClick={onCancel} disabled={save.isPending}>
+                취소
+              </Button>
+            )}
+            <Button type="submit" disabled={save.isPending}>
+              {save.isPending && <Spinner aria-hidden="true" role="presentation" />}
+              {existing === undefined ? '리뷰 남기기' : '저장'}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

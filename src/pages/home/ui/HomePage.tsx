@@ -1,9 +1,8 @@
+import { Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MovieCard, type MovieSort, useMovieSummaries } from '~/entities/movie';
 import { useViewer } from '~/entities/viewer';
-import { SITE_TAGLINE } from '~/shared/config';
-import { EmptyBlock, ErrorBlock, LoadingBlock } from '~/shared/ui';
-import './home-page.css';
+import { Button, EmptyBlock, ErrorBlock, LoadingBlock, Page, ToggleGroup, ToggleGroupItem } from '~/shared/ui';
 
 const SORTS: ReadonlyArray<{ value: MovieSort; label: string }> = [
   { value: 'recent', label: '최근 등록' },
@@ -24,33 +23,51 @@ export function HomePage() {
   const moviesQuery = useMovieSummaries(sort);
   const viewer = useViewer();
 
+  function handleSortChange(value: string) {
+    // 이미 고른 항목을 다시 누르면 빈 값이 온다. 정렬은 항상 하나가 골라져 있어야 한다.
+    if (value === '') return;
+    const next = parseSort(value);
+    setParams(next === 'recent' ? {} : { sort: next }, { replace: true });
+  }
+
   return (
-    <main className="app-main home">
-      <header className="home__hero">
-        <p className="home__eyebrow">
-          상영 목록{moviesQuery.isSuccess && <> · {moviesQuery.data.length}편</>}
-        </p>
-        <h1 className="home__title">{SITE_TAGLINE}</h1>
+    <Page>
+      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <h1 className="sr-only">영화 목록</h1>
+        <div className="flex items-center gap-4">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            aria-label="정렬"
+            value={sort}
+            onValueChange={handleSortChange}
+          >
+            {SORTS.map((option) => (
+              <ToggleGroupItem
+                key={option.value}
+                value={option.value}
+                className="px-4 data-[state=on]:border-primary/60 data-[state=on]:bg-accent data-[state=on]:text-foreground"
+              >
+                {option.label}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          {moviesQuery.isSuccess && (
+            <p className="text-sm font-semibold text-muted-foreground tabular-nums">
+              {moviesQuery.data.length}편
+            </p>
+          )}
+        </div>
         {viewer.status === 'member' && (
-          <Link to="/movies/new" className="btn btn--primary btn--lg home__cta">
-            영화 등록하기
-          </Link>
+          <Button asChild>
+            <Link to="/movies/new">
+              <Plus aria-hidden="true" />
+              영화 등록하기
+            </Link>
+          </Button>
         )}
       </header>
-
-      <div className="home__toolbar" role="group" aria-label="정렬">
-        {SORTS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            className="home__sort"
-            aria-pressed={sort === option.value}
-            onClick={() => setParams(option.value === 'recent' ? {} : { sort: option.value }, { replace: true })}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
 
       {moviesQuery.isPending ? (
         <LoadingBlock label="영화 불러오는 중" />
@@ -66,7 +83,7 @@ export function HomePage() {
           )}
         </EmptyBlock>
       ) : (
-        <ol className="home__grid">
+        <ol className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:gap-x-6 sm:gap-y-12">
           {moviesQuery.data.map((movie, index) => (
             <li key={movie.id}>
               <MovieCard movie={movie} priority={index < EAGER_POSTERS} />
@@ -74,6 +91,6 @@ export function HomePage() {
           ))}
         </ol>
       )}
-    </main>
+    </Page>
   );
 }

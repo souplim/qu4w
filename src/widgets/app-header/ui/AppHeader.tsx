@@ -1,9 +1,9 @@
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useViewer } from '~/entities/viewer';
 import { signOut } from '~/features/auth';
 import { SITE_NAME } from '~/shared/config';
-import { Button } from '~/shared/ui';
-import './app-header.css';
+import { Button, Logo } from '~/shared/ui';
 
 export function AppHeader() {
   const viewer = useViewer();
@@ -21,34 +21,33 @@ export function AppHeader() {
   }
 
   return (
-    <header className="app-header">
-      <div className="app-header__inner">
-        <Link to="/" className="app-header__brand">
-          {SITE_NAME}
+    <header className="sticky top-0 z-10 bg-background/85 backdrop-blur-md">
+      <div className="mx-auto flex min-h-14 max-w-6xl items-center gap-3 px-[clamp(1rem,0.5rem+2.5vw,2.5rem)] sm:gap-6">
+        <Link to="/" className="inline-flex rounded-sm transition-opacity hover:opacity-85" aria-label={`${SITE_NAME} 홈`}>
+          <Logo />
         </Link>
-        <nav aria-label="주요 메뉴" className="app-header__nav">
-          {viewer.status === 'member' && (
-            <NavLink to="/movies/new" className="app-header__link">
-              영화 등록
-            </NavLink>
-          )}
-        </nav>
-        <div className="app-header__viewer">
+        <div className="ml-auto flex items-center gap-2">
           {viewer.status === 'member' ? (
             <>
-              <span className="app-header__nickname">{viewer.nickname}</span>
-              <Button variant="ghost" size="sm" onClick={() => void handleSignOut()}>
-                로그아웃
+              <span className="hidden max-w-40 truncate text-sm font-semibold sm:inline">{viewer.nickname}</span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="로그아웃"
+                title="로그아웃"
+                onClick={() => void handleSignOut()}
+              >
+                <LogOut aria-hidden="true" />
               </Button>
             </>
           ) : viewer.status === 'guest' ? (
             <>
-              <Link to={`/sign-in?next=${next}`} className="btn btn--ghost btn--sm">
-                로그인
-              </Link>
-              <Link to={`/sign-up?next=${next}`} className="btn btn--primary btn--sm">
-                가입
-              </Link>
+              <Button asChild variant="ghost" size="sm">
+                <Link to={`/sign-in?next=${next}`}>로그인</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link to={`/sign-up?next=${next}`}>가입</Link>
+              </Button>
             </>
           ) : null}
         </div>

@@ -3,7 +3,7 @@ import type { Review } from './types';
 import { findMine, scoreDistribution } from './review';
 
 function review(id: string, authorId: string, score: number): Review {
-  return { id, movieId: 'm1', authorId, authorNickname: authorId, score, body: '', createdAt: '', isEdited: false };
+  return { id, movieId: 'm1', authorId, authorNickname: authorId, score, body: '', createdAt: '', updatedAt: null };
 }
 
 describe('scoreDistribution', () => {

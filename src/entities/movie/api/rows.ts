@@ -1,3 +1,4 @@
+import type { Meeting } from '../model/meeting';
 import type { MovieSummary, NewMovie } from '../model/types';
 
 /** movie_summaries 뷰의 한 행. supabase/schema.sql 과 같은 모양이어야 한다. */
@@ -9,6 +10,11 @@ export interface MovieSummaryRow {
   release_year: number | null;
   poster_path: string | null;
   overview: string;
+  created_by: string | null;
+  meeting_date: string | null;
+  /** Postgres time 은 'HH:MM:SS' 로 온다 */
+  meeting_time: string | null;
+  meeting_place: string;
   created_at: string;
   review_count: number;
   average_score: number | null;
@@ -24,6 +30,12 @@ export function toMovieSummary(row: MovieSummaryRow): MovieSummary {
     releaseYear: row.release_year,
     posterPath: row.poster_path,
     overview: row.overview,
+    createdBy: row.created_by,
+    meeting: {
+      date: row.meeting_date,
+      time: row.meeting_time === null ? null : row.meeting_time.slice(0, 5),
+      place: row.meeting_place,
+    },
     createdAt: row.created_at,
     reviewCount: row.review_count,
     averageScore: row.average_score,
@@ -31,7 +43,15 @@ export function toMovieSummary(row: MovieSummaryRow): MovieSummary {
   };
 }
 
-export function toMovieInsert(movie: NewMovie) {
+export function toMeetingUpdate(meeting: Meeting) {
+  return {
+    meeting_date: meeting.date,
+    meeting_time: meeting.time,
+    meeting_place: meeting.place,
+  };
+}
+
+export function toMovieInsert(movie: NewMovie, meeting: Meeting) {
   return {
     tmdb_id: movie.tmdbId,
     title: movie.title,
@@ -39,6 +59,7 @@ export function toMovieInsert(movie: NewMovie) {
     release_year: movie.releaseYear,
     poster_path: movie.posterPath,
     overview: movie.overview,
+    ...toMeetingUpdate(meeting),
   };
 }
 

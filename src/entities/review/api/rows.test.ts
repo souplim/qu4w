@@ -22,12 +22,12 @@ describe('toReview', () => {
       score: 7,
       body: '좋았다',
       createdAt: '2026-12-08T00:00:00Z',
-      isEdited: false,
+      updatedAt: null,
     });
   });
 
-  it('작성 뒤 고쳤으면 isEdited 가 참이다', () => {
-    expect(toReview({ ...row, updated_at: '2026-12-09T00:00:00Z' }).isEdited).toBe(true);
+  it('작성 뒤 고쳤으면 수정 시각을 남긴다', () => {
+    expect(toReview({ ...row, updated_at: '2026-12-09T00:00:00Z' }).updatedAt).toBe('2026-12-09T00:00:00Z');
   });
 
   it('작성자 프로필을 읽지 못하면 이름을 비워 두지 않는다', () => {

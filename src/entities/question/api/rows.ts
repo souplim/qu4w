@@ -8,10 +8,11 @@ export interface QuestionRow {
   author_id: string;
   body: string;
   created_at: string;
+  updated_at: string;
   author: { nickname: string } | null;
 }
 
-export const QUESTION_SELECT = 'id, movie_id, author_id, body, created_at, author:profiles(nickname)';
+export const QUESTION_SELECT = 'id, movie_id, author_id, body, created_at, updated_at, author:profiles(nickname)';
 
 export function toQuestion(row: QuestionRow): Question {
   return {
@@ -21,5 +22,6 @@ export function toQuestion(row: QuestionRow): Question {
     authorNickname: row.author?.nickname ?? UNKNOWN_AUTHOR,
     body: row.body,
     createdAt: row.created_at,
+    updatedAt: row.updated_at === row.created_at ? null : row.updated_at,
   };
 }

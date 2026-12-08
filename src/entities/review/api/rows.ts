@@ -25,6 +25,6 @@ export function toReview(row: ReviewRow): Review {
     score: row.score,
     body: row.body,
     createdAt: row.created_at,
-    isEdited: row.updated_at !== row.created_at,
+    updatedAt: row.updated_at === row.created_at ? null : row.updated_at,
   };
 }

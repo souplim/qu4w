@@ -1,6 +1,7 @@
-import { type KeyboardEvent, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, useState } from 'react';
 import { SCORE_MAX, SCORE_MIN, STAR_COUNT, scoreToStars } from '~/shared/lib';
-import './star.css';
+import { cn } from '~/shared/lib/cn';
+import { Star } from './Star';
 
 interface StarInputProps {
   /** 반 별 단위 점수(1~10). 아직 고르지 않았으면 null */
@@ -36,9 +37,13 @@ export function StarInput({ value, onChange, disabled = false }: StarInputProps)
   }
 
   return (
-    <div className="star-input">
+    <div className="flex items-center gap-4">
       <div
-        className="stars stars--lg star-input__track"
+        className={cn(
+          'inline-flex gap-1 rounded-md p-1 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50',
+          disabled && 'opacity-50',
+        )}
+        style={{ '--star-size': '2rem' } as CSSProperties}
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label="별점"
@@ -55,13 +60,20 @@ export function StarInput({ value, onChange, disabled = false }: StarInputProps)
           const full = index * 2 + 2;
           const fill = shown === null || shown < half ? 'empty' : shown >= full ? 'full' : 'half';
           return (
-            <span key={index} className={`star star--${fill}`}>
+            <span
+              key={index}
+              className="relative size-(--star-size) transition-transform duration-150 ease-out hover:scale-110"
+            >
+              <Star fill={fill} className="size-full" />
               {[half, full].map((score) => (
                 <button
                   key={score}
                   type="button"
                   tabIndex={-1}
-                  className={`star-input__hit star-input__hit--${score === half ? 'left' : 'right'}`}
+                  className={cn(
+                    'absolute inset-y-0 w-1/2 cursor-pointer disabled:cursor-not-allowed',
+                    score === half ? 'left-0' : 'right-0',
+                  )}
                   disabled={disabled}
                   aria-hidden="true"
                   onMouseEnter={() => setPreview(score)}
@@ -72,7 +84,7 @@ export function StarInput({ value, onChange, disabled = false }: StarInputProps)
           );
         })}
       </div>
-      <output className="star-input__value" aria-hidden="true">
+      <output className="min-w-[3ch] text-sm text-muted-foreground tabular-nums" aria-hidden="true">
         {shown === null ? '별을 눌러 주세요' : scoreToStars(shown).toFixed(1)}
       </output>
     </div>

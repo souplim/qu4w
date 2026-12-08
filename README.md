@@ -10,7 +10,7 @@
 | 누가   | 할 수 있는 일                                                                                                      |
 | ------ | ------------------------------------------------------------------------------------------------------------------ |
 | 방문자 | 영화 목록·상세, 별점 분포, 리뷰, 질문을 모두 읽는다                                                                |
-| 회원   | TMDB 에서 찾아 영화를 등록한다 · 영화마다 리뷰 하나(별점 + 한 줄 평)를 남기고 고치고 지운다 · 질문을 올리고 지운다 |
+| 회원   | TMDB 에서 찾아 영화를 등록하고 모임 날짜·시간·장소를 정한다 · 자기가 등록한 영화의 모임을 고치고, 영화를 지운다 · 영화마다 리뷰 하나(별점 + 한 줄 평)를 남기고 고치고 지운다 · 질문을 올리고 고치고 지운다 |
 
 권한은 화면이 아니라 DB 가 강제합니다(Supabase RLS). → [ADR-0001](./docs/adr/0001-supabase-auth-and-rls.md)
 
@@ -53,7 +53,7 @@ pnpm install
 1. [themoviedb.org](https://www.themoviedb.org) 에 가입하고 **Settings > API** 에서 API 를 신청합니다(무료, 개인 용도).
 2. **API Read Access Token**(긴 JWT, v4 토큰)을 복사해 `TMDB_READ_TOKEN` 에 넣습니다. 짧은 "API Key"(v3)가 아닙니다.
 
-TMDB 이용 약관상 출처 표기가 필요합니다. 영화 상세 화면과 푸터에 이미 들어가 있으니 지우지 마세요.
+TMDB 이용 약관상 출처 표기가 필요합니다. 모든 화면의 푸터(약관 원문 문장 + `public/tmdb-logo.svg` 공식 로고)에 들어가 있으니 지우지 마세요.
 
 ### 4. 환경변수와 실행
 
@@ -129,11 +129,14 @@ docs/adr/       결정 기록
 
 ## 디자인
 
-극장 팸플릿. 미색 종이 위의 먹색 활자에, 별점에만 버밀리언을 켭니다. 포스터가 화면의 색을 맡고 바탕은 물러나 있습니다.
+심야 상영관. 검정 바탕 위에 보라 조명 하나. 포스터가 화면의 색을 맡고 바탕은 물러나 있습니다.
 
-- 바탕 `#F3EEE4` · 글자 `#1C1A16` · 별점 `#D6421F`
-- 버밀리언은 "평가"라는 뜻에만 씁니다. 버튼 같은 행동은 먹색입니다.
-- 제목은 나눔명조 800, 나머지는 Pretendard
-- 라이트 단일 톤입니다.
+- 색은 **검정**(바탕·표면·선·글자)과 **보라**(버튼·현재 위치·별점) 두 갈래뿐입니다. 빨강은 삭제 같은 되돌릴 수 없는 행동에만 씁니다.
+- 서체는 Pretendard 하나. 제목은 굵기와 좁은 자간으로 구분합니다.
+- 다크 단일 톤입니다.
 
-토큰은 [`src/app/styles/tokens.css`](./src/app/styles/tokens.css) 에 있습니다.
+UI 는 [Tailwind CSS v4](https://tailwindcss.com) + [shadcn/ui](https://ui.shadcn.com) 로 만듭니다.
+
+- 색·모서리 토큰은 [`src/app/styles/global.css`](./src/app/styles/global.css) 에 shadcn 규약 이름(`--primary`, `--muted` …)으로 있습니다. 별점 색만 `--rating` 으로 따로 둡니다.
+- 기본 부품(Button, Input, Card, AlertDialog, Tabs …)은 `src/shared/ui/` 의 소문자 파일입니다. 새 부품은 `pnpm dlx shadcn@latest add <name>` 으로 받고 `src/shared/ui/index.ts` 에서 내보냅니다.
+- 사이트 전용 조합 부품(Page, StarRow, DeleteButton, InputField …)은 같은 폴더의 대문자 파일이며, 기본 부품을 엮어 만듭니다. 화면 코드는 컴포넌트별 CSS 파일 없이 Tailwind 유틸리티만 씁니다.
