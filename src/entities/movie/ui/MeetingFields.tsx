@@ -1,4 +1,4 @@
-import { FieldDescription, FieldLegend, FieldSet, InputField } from '~/shared/ui';
+import { FieldLegend, FieldSet, InputField } from '~/shared/ui';
 import type { MeetingDraftState } from '../model/useMeetingDraft';
 
 interface MeetingFieldsProps {
@@ -12,7 +12,6 @@ export function MeetingFields({ state, disabled = false }: MeetingFieldsProps) {
   return (
     <FieldSet className="gap-4">
       <FieldLegend className="text-lg font-bold">언제, 어디서 모일까요?</FieldLegend>
-      <FieldDescription>모두 선택이에요. 비워 둬도 돼요.</FieldDescription>
       <div className="grid gap-4 sm:grid-cols-2">
         <InputField
           label="모임 날짜"

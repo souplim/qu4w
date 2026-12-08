@@ -85,7 +85,7 @@ export function StarInput({ value, onChange, disabled = false }: StarInputProps)
         })}
       </div>
       <output className="min-w-[3ch] text-sm text-muted-foreground tabular-nums" aria-hidden="true">
-        {shown === null ? '별을 눌러 주세요' : scoreToStars(shown).toFixed(1)}
+        {shown === null ? null : scoreToStars(shown).toFixed(1)}
       </output>
     </div>
   );
