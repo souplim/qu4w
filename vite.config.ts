@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { type Plugin, loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
@@ -66,7 +67,7 @@ export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''));
 
   return {
-    plugins: [react(), vercelApiDev()],
+    plugins: [react(), tailwindcss(), vercelApiDev()],
     server: {
       // Supabase 의 Redirect URLs 에 이 주소를 등록해 둔다. 포트가 밀리면 가입 확인 링크가
       // 엉뚱한 곳으로 가므로, 이미 쓰이고 있으면 다른 포트로 넘어가지 않고 실패하게 한다.
