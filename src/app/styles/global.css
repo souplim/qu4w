@@ -2,10 +2,10 @@
 @import 'tw-animate-css';
 
 /**
- * 심야 상영관 — 검정 바탕 위에 보라 조명 하나.
+ * 심야 상영관 — 검정 바탕 위에 보라 조명과 팝콘 노랑.
  *
- * 색은 검정 계열(바탕·표면·선·글자)과 보라 계열(행동·현재 위치·별점) 두 갈래뿐이다.
- * 포스터가 화면의 색을 담당하므로 바탕은 물러나 있고, 보라는 행동과 평가에만 켠다.
+ * 색은 세 갈래뿐이다 — 검정(바탕·표면·선·글자), 보라(행동·현재 위치), 노랑(별점·점수·로고).
+ * 포스터가 화면의 색을 담당하므로 바탕은 물러나 있고, 보라는 행동에만, 노랑은 평가와 이름에만 켠다.
  * 토큰 이름은 shadcn/ui 규약을 따른다 — 컴포넌트를 추가로 받아도 그대로 맞물린다.
  */
 :root {
@@ -34,8 +34,8 @@
   --accent-foreground: oklch(0.96 0 0);
   --ring: oklch(0.6 0.18 298);
 
-  /* 평가 — 별점·평균 점수. 보라를 한 톤 밝혀 검정 위에서 읽히게 한다 */
-  --rating: oklch(0.76 0.125 300);
+  /* 노랑 — 별점·평균 점수·로고·작은 머리글. favicon 의 팝콘 노랑(#facc15)과 같은 색 */
+  --rating: oklch(0.86 0.17 92);
 
   /* 되돌릴 수 없는 행동 — 경고에만 쓰는 기능색 */
   --destructive: oklch(0.64 0.2 22);
@@ -45,6 +45,8 @@
   --font-sans:
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
     'Malgun Gothic', sans-serif;
+  /* 로고 워드마크 — 도트 격자가 보이도록 400 굵기로만 쓴다 */
+  --font-title: 'Bitcount Grid Double', var(--font-sans);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

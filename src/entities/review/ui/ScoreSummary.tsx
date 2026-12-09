@@ -29,7 +29,7 @@ export function ScoreSummary({ averageScore, reviewCount, distribution }: ScoreS
               <dd className="flex items-center gap-2">
                 <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                   <span
-                    className="block h-full origin-left rounded-full bg-primary transition-transform duration-300 ease-out"
+                    className="block h-full origin-left rounded-full bg-rating transition-transform duration-300 ease-out"
                     style={{ transform: `scaleX(${bucket.count / max})` }}
                   />
                 </span>
