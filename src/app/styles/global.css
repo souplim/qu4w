@@ -42,8 +42,9 @@
 }
 
 @theme inline {
+  /* 본문·UI — 영문 Roboto, 한글 Noto Sans KR(Roboto에 한글이 없어 자연히 넘어간다) */
   --font-sans:
-    'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
+    Roboto, 'Noto Sans KR', -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
     'Malgun Gothic', sans-serif;
   /* 로고 워드마크 — 도트 격자가 보이도록 400 굵기로만 쓴다 */
   --font-title: 'Bitcount Grid Double', var(--font-sans);
