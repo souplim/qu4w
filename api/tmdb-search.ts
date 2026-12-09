@@ -5,8 +5,8 @@
  * 영화를 등록할 수 있는 사람(로그인한 회원)만 쓰도록 Supabase 토큰을 확인한다 —
  * 그렇지 않으면 누구나 우리 TMDB 할당량을 대신 쓸 수 있다.
  */
-import { type ApiRequest, type ApiResponse, bearerToken, readEnv } from './_lib/http';
-import { parseSearchQuery, toSearchResults } from './_lib/tmdb';
+import { type ApiRequest, type ApiResponse, bearerToken, readEnv } from './_lib/http.js';
+import { parseSearchQuery, toSearchResults } from './_lib/tmdb.js';
 
 const TMDB_SEARCH_URL = 'https://api.themoviedb.org/3/search/movie';
 const TIMEOUT_MS = 8_000;

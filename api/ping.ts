@@ -4,7 +4,7 @@
  * 테이블은 회원만 읽을 수 있으므로, anon 에게 열어 둔 빈 함수 public.ping() 을 부른다.
  * 응답 내용은 쓰지 않는다. 요청이 갔다는 사실만이 목적이다.
  */
-import { type ApiRequest, type ApiResponse, readEnv } from './_lib/http';
+import { type ApiRequest, type ApiResponse, readEnv } from './_lib/http.js';
 
 const PING_PATH = '/rest/v1/rpc/ping';
 const TIMEOUT_MS = 10_000;
