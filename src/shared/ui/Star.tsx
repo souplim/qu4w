@@ -9,7 +9,7 @@ import { cn } from '~/shared/lib/cn';
 export function Star({ fill, className }: { fill: StarFill; className?: string }) {
   return (
     <span className={cn('relative inline-block shrink-0', className)} aria-hidden="true">
-      <StarIcon className="size-full fill-muted stroke-none" />
+      <StarIcon className="size-full fill-rating-empty stroke-none" />
       {fill !== 'empty' && (
         <span className={cn('absolute inset-y-0 left-0 overflow-hidden', fill === 'half' ? 'w-1/2' : 'w-full')}>
           <StarIcon className="size-full max-w-none fill-rating stroke-none" style={{ width: 'var(--star-size)' }} />

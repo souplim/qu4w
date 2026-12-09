@@ -36,6 +36,8 @@
 
   /* 노랑 — 별점·평균 점수·로고·작은 머리글. favicon 의 팝콘 노랑(#facc15)과 같은 색 */
   --rating: oklch(0.86 0.17 92);
+  /* 아직 칠하지 않은 빈 별 — 카드·배경 위에서도 별 모양이 보일 만큼 밝게 */
+  --rating-empty: oklch(0.5 0 0);
 
   /* 되돌릴 수 없는 행동 — 경고에만 쓰는 기능색 */
   --destructive: oklch(0.64 0.2 22);
@@ -68,6 +70,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-rating: var(--rating);
+  --color-rating-empty: var(--rating-empty);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
