@@ -1,16 +1,12 @@
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { useViewer } from '~/entities/viewer';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { SignInForm } from '~/features/auth';
 import { safeNextPath } from '~/shared/lib';
 import { AuthLayout } from '~/shared/ui';
 
 export function SignInPage() {
-  const viewer = useViewer();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const next = safeNextPath(params.get('next'));
-
-  if (viewer.status === 'member') return <Navigate to={next} replace />;
 
   return (
     <AuthLayout

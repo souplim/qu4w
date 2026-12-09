@@ -4,6 +4,7 @@ import { MoviePage } from '~/pages/movie';
 import { MovieNewPage } from '~/pages/movie-new';
 import { SignInPage } from '~/pages/sign-in';
 import { SignUpPage } from '~/pages/sign-up';
+import { GuestOnly } from './GuestOnly';
 import { MembersOnly } from './MembersOnly';
 
 /**
@@ -18,8 +19,10 @@ export function AppRoutes() {
         <Route path="/movies/new" element={<MovieNewPage />} />
         <Route path="/movies/:id" element={<MoviePage />} />
       </Route>
-      <Route path="/sign-in" element={<SignInPage />} />
-      <Route path="/sign-up" element={<SignUpPage />} />
+      <Route element={<GuestOnly />}>
+        <Route path="/sign-in" element={<SignInPage />} />
+        <Route path="/sign-up" element={<SignUpPage />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
