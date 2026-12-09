@@ -4,6 +4,8 @@ export interface SignUpInput {
   email: string;
   password: string;
   nickname: string;
+  /** 회원에게만 공유되는 코드. 맞는지는 DB(check_sign_up · 가입 트리거)가 판단한다. */
+  inviteCode: string;
 }
 
 export type SignInInput = Pick<SignUpInput, 'email' | 'password'>;
@@ -34,6 +36,7 @@ export function validateSignUp(input: SignUpInput): FieldErrors<SignUpInput> {
     email: emailError(input.email),
     password: input.password.length < PASSWORD_MIN ? `비밀번호는 ${PASSWORD_MIN}자 이상이어야 해요.` : undefined,
     nickname: validateLength(input.nickname, NICKNAME_RULE),
+    inviteCode: input.inviteCode.trim() === '' ? '초대 코드를 적어주세요.' : undefined,
   });
 }
 

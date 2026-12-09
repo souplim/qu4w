@@ -17,7 +17,7 @@ interface SignUpFormProps {
 }
 
 export function SignUpForm({ onSignedIn }: SignUpFormProps) {
-  const [input, setInput] = useState<SignUpInput>({ email: '', password: '', nickname: '' });
+  const [input, setInput] = useState<SignUpInput>({ email: '', password: '', nickname: '', inviteCode: '' });
   const [errors, setErrors] = useState<FieldErrors<SignUpInput>>({});
   const mutation = useMutation({
     mutationFn: signUp,
@@ -47,6 +47,16 @@ export function SignUpForm({ onSignedIn }: SignUpFormProps) {
 
   return (
     <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
+      <InputField
+        label="초대 코드"
+        autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
+        spellCheck={false}
+        value={input.inviteCode}
+        error={errors.inviteCode ?? null}
+        onChange={(event) => setInput({ ...input, inviteCode: event.target.value })}
+      />
       <InputField
         label="닉네임"
         hint={`리뷰와 질문 옆에 보여요. ${NICKNAME_RULE.min}~${NICKNAME_RULE.max}자`}

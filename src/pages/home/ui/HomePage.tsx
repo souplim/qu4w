@@ -1,7 +1,6 @@
 import { Plus } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { MovieCard, type MovieSort, useMovieSummaries } from '~/entities/movie';
-import { useViewer } from '~/entities/viewer';
 import { Button, EmptyBlock, ErrorBlock, LoadingBlock, Page, ToggleGroup, ToggleGroupItem } from '~/shared/ui';
 
 const SORTS: ReadonlyArray<{ value: MovieSort; label: string }> = [
@@ -21,7 +20,6 @@ export function HomePage() {
   const [params, setParams] = useSearchParams();
   const sort = parseSort(params.get('sort'));
   const moviesQuery = useMovieSummaries(sort);
-  const viewer = useViewer();
 
   function handleSortChange(value: string) {
     // 이미 고른 항목을 다시 누르면 빈 값이 온다. 정렬은 항상 하나가 골라져 있어야 한다.
@@ -59,14 +57,12 @@ export function HomePage() {
             </p>
           )}
         </div>
-        {viewer.status === 'member' && (
-          <Button asChild>
-            <Link to="/movies/new">
-              <Plus aria-hidden="true" />
-              영화 등록하기
-            </Link>
-          </Button>
-        )}
+        <Button asChild>
+          <Link to="/movies/new">
+            <Plus aria-hidden="true" />
+            영화 등록하기
+          </Link>
+        </Button>
       </header>
 
       {moviesQuery.isPending ? (
@@ -76,11 +72,7 @@ export function HomePage() {
       ) : moviesQuery.data.length === 0 ? (
         <EmptyBlock>
           아직 등록된 영화가 없어요.{' '}
-          {viewer.status === 'member' ? (
-            <Link to="/movies/new">첫 영화를 등록해 보세요.</Link>
-          ) : (
-            <Link to="/sign-up">가입하고 첫 영화를 등록해 보세요.</Link>
-          )}
+          <Link to="/movies/new">첫 영화를 등록해 보세요.</Link>
         </EmptyBlock>
       ) : (
         <ol className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:gap-x-6 sm:gap-y-12">

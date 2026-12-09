@@ -1,6 +1,6 @@
 import { supabase } from '~/shared/api';
-import { unwrap } from '~/shared/lib';
 import { authErrorMessage } from '../model/authError';
+import { signUpCheckError } from '../model/signUpCheck';
 import type { SignInInput, SignUpInput } from '../model/validation';
 
 function fail(error: { code?: string | undefined; message: string }): never {
@@ -8,13 +8,18 @@ function fail(error: { code?: string | undefined; message: string }): never {
   throw new Error(authErrorMessage(error.code));
 }
 
-export async function isNicknameTaken(nickname: string): Promise<boolean> {
-  const result = await supabase
-    .from('profiles')
-    .select('id', { count: 'exact', head: true })
-    .eq('nickname', nickname.trim());
-  if (result.error !== null) unwrap(result, '닉네임 확인');
-  return (result.count ?? 0) > 0;
+/**
+ * 초대 코드와 닉네임을 가입 전에 확인한다. 방문자는 profiles 를 읽을 수 없으므로 DB 함수에 묻는다.
+ * 코드가 틀리면 닉네임이 있는지는 알려 주지 않는다.
+ */
+async function checkSignUp(input: SignUpInput): Promise<void> {
+  const { data, error } = await supabase.rpc('check_sign_up', {
+    invite_code: input.inviteCode.trim(),
+    nickname: input.nickname.trim(),
+  });
+  if (error !== null) fail(error);
+  const message = signUpCheckError(data);
+  if (message !== null) throw new Error(message);
 }
 
 export interface SignUpResult {
@@ -23,15 +28,13 @@ export interface SignUpResult {
 }
 
 export async function signUp(input: SignUpInput): Promise<SignUpResult> {
-  if (await isNicknameTaken(input.nickname)) {
-    throw new Error('이미 쓰고 있는 닉네임이에요.');
-  }
+  await checkSignUp(input);
   const { data, error } = await supabase.auth.signUp({
     email: input.email.trim(),
     password: input.password,
     options: {
-      // 프로필 트리거(handle_new_user)가 이 값으로 profiles 행을 만든다.
-      data: { nickname: input.nickname.trim() },
+      // 가입 트리거가 invite_code 를 확인한 뒤 지우고, nickname 으로 profiles 행을 만든다.
+      data: { nickname: input.nickname.trim(), invite_code: input.inviteCode.trim() },
       emailRedirectTo: window.location.origin,
     },
   });

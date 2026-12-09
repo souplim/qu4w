@@ -1,19 +1,7 @@
-import { Navigate } from 'react-router-dom';
-import { useViewer } from '~/entities/viewer';
 import { MovieSearch } from '~/features/register-movie';
-import { LoadingBlock, Page, PageHeading } from '~/shared/ui';
+import { Page, PageHeading } from '~/shared/ui';
 
 export function MovieNewPage() {
-  const viewer = useViewer();
-  if (viewer.status === 'loading') {
-    return (
-      <Page>
-        <LoadingBlock />
-      </Page>
-    );
-  }
-  if (viewer.status === 'guest') return <Navigate to="/sign-in?next=%2Fmovies%2Fnew" replace />;
-
   return (
     <Page width="narrow" className="flex flex-col gap-8">
       <PageHeading

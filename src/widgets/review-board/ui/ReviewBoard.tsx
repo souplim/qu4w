@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
 import type { MovieSummary } from '~/entities/movie';
 import { ReviewItem, ScoreSummary, findMine, scoreDistribution, useReviews } from '~/entities/review';
 import { useViewer } from '~/entities/viewer';
@@ -18,7 +17,6 @@ export function ReviewBoard({ movie }: ReviewBoardProps) {
   const viewer = useViewer();
   const reviewsQuery = useReviews(movie.id);
   const [isEditing, setIsEditing] = useState(false);
-  const location = useLocation();
 
   if (reviewsQuery.isPending) return <LoadingBlock label="리뷰 불러오는 중" />;
   if (reviewsQuery.isError) {
@@ -38,12 +36,6 @@ export function ReviewBoard({ movie }: ReviewBoardProps) {
       />
 
       <section aria-label="내 리뷰">
-        {viewer.status === 'guest' && (
-          <p className="rounded-xl bg-muted/60 px-5 py-4 text-muted-foreground [&_a]:font-semibold [&_a]:text-primary [&_a]:underline-offset-4 [&_a:hover]:underline">
-            <Link to={`/sign-in?next=${encodeURIComponent(location.pathname)}`}>로그인</Link>하고 별점을
-            남겨 보세요.
-          </p>
-        )}
         {viewer.status === 'member' && mine === null && <ReviewForm movieId={movie.id} />}
         {viewer.status === 'member' && mine !== null && isEditing && (
           <ReviewForm
