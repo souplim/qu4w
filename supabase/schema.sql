@@ -3,8 +3,9 @@
 -- Supabase 대시보드의 SQL Editor 에 그대로 붙여 실행한다. 여러 번 돌려도 같은 결과가 되도록
 -- 정책·트리거·뷰는 drop ... if exists 후 다시 만들고, 테이블은 create table if not exists 로 보존한다.
 --
--- 접근 원칙 (docs/adr/0001-supabase-auth-and-rls.md)
---   읽기: 누구나 (anon 포함)
+-- 접근 원칙 (docs/adr/0001-supabase-auth-and-rls.md, docs/adr/0003-members-only-with-invite-code.md)
+--   가입: 초대 코드를 아는 사람만 — 가입 트리거가 강제한다
+--   읽기: 로그인한 회원만 (anon 은 아무 테이블도 읽지 못한다)
 --   쓰기: 로그인한 회원만, 그리고 자기 글만 — RLS 가 auth.uid() 로 강제한다
 
 -- ---------------------------------------------------------------------------
@@ -39,6 +40,88 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+-- ---------------------------------------------------------------------------
+-- 초대 코드
+-- ---------------------------------------------------------------------------
+-- 회원에게만 공유되는 가입 코드. Data API 가 열지 않는 private 스키마에 두므로 브라우저에서
+-- 읽을 수 없다. 코드 값은 이 파일에 적지 않는다 — SQL Editor 에서 따로 넣는다(README 참고).
+-- 여러 개를 둘 수 있어, 새 코드를 넣고 옛 코드를 지우는 것으로 바꾼다. 하나도 없으면 아무도 가입할 수 없다.
+
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.invite_codes (
+  code       text primary key check (char_length(code) >= 8 and code = btrim(code)),
+  created_at timestamptz not null default now()
+);
+
+-- private 스키마는 Data API 에 열려 있지 않아 이것만으로도 막히지만, 한 겹 더 둔다.
+-- 정책이 없으므로 anon·authenticated 는 아무 행도 못 본다. 아래 함수들은 테이블 소유자(postgres)
+-- 권한으로 돌기 때문에 RLS 를 거치지 않는다.
+alter table private.invite_codes enable row level security;
+
+create or replace function private.is_valid_invite_code(candidate text)
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select exists (select 1 from private.invite_codes where code = btrim(coalesce(candidate, '')));
+$$;
+
+-- 가입 요청의 user_metadata.invite_code 를 확인한다. 틀리면 가입 자체가 취소된다.
+-- 확인한 코드는 지운다 — user_metadata 는 회원 세션으로 다시 내려가므로 남겨 둘 이유가 없다.
+create or replace function private.require_invite_code()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_valid_invite_code(new.raw_user_meta_data ->> 'invite_code') then
+    raise exception 'invalid invite code';
+  end if;
+  new.raw_user_meta_data := new.raw_user_meta_data - 'invite_code';
+  return new;
+end;
+$$;
+
+drop trigger if exists before_auth_user_created on auth.users;
+create trigger before_auth_user_created
+  before insert on auth.users
+  for each row execute function private.require_invite_code();
+
+-- 가입 화면이 이유를 알려 줄 수 있게 미리 묻는 함수. 방문자는 profiles 를 읽을 수 없으므로
+-- 닉네임 중복도 여기서 본다. 코드가 틀리면 닉네임이 있는지는 알려 주지 않는다.
+-- 'ok' · 'invalid_invite' · 'nickname_taken' 중 하나를 돌려준다. 막는 것은 위 트리거다.
+create or replace function public.check_sign_up(invite_code text, nickname text)
+returns text
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not private.is_valid_invite_code(check_sign_up.invite_code) then
+    return 'invalid_invite';
+  end if;
+  if exists (select 1 from public.profiles p where p.nickname = btrim(check_sign_up.nickname)) then
+    return 'nickname_taken';
+  end if;
+  return 'ok';
+end;
+$$;
+
+-- Supabase 무료 티어를 깨우는 크론(api/ping.ts)이 부르는 빈 함수. 테이블을 열지 않으려고 따로 둔다.
+create or replace function public.ping()
+returns boolean
+language sql
+stable
+set search_path = ''
+as $$
+  select true;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 영화
@@ -192,15 +275,17 @@ alter table public.movies    enable row level security;
 alter table public.reviews   enable row level security;
 alter table public.questions enable row level security;
 
--- 프로필: 누구나 읽는다. 생성은 트리거(security definer)가 하므로 insert 정책이 없다.
+-- 프로필: 회원만 읽는다. 생성은 트리거(security definer)가 하므로 insert 정책이 없다.
 drop policy if exists "profiles 누구나 읽기" on public.profiles;
-create policy "profiles 누구나 읽기" on public.profiles
-  for select to anon, authenticated using (true);
+drop policy if exists "profiles 회원 읽기" on public.profiles;
+create policy "profiles 회원 읽기" on public.profiles
+  for select to authenticated using (true);
 
--- 영화: 누구나 읽고, 회원은 자기 이름으로 등록하고, 자기가 등록한 영화만 고치고 지운다.
+-- 영화: 회원만 읽고, 회원은 자기 이름으로 등록하고, 자기가 등록한 영화만 고치고 지운다.
 drop policy if exists "movies 누구나 읽기" on public.movies;
-create policy "movies 누구나 읽기" on public.movies
-  for select to anon, authenticated using (true);
+drop policy if exists "movies 회원 읽기" on public.movies;
+create policy "movies 회원 읽기" on public.movies
+  for select to authenticated using (true);
 
 drop policy if exists "movies 회원 등록" on public.movies;
 create policy "movies 회원 등록" on public.movies
@@ -216,10 +301,11 @@ drop policy if exists "movies 등록자 삭제" on public.movies;
 create policy "movies 등록자 삭제" on public.movies
   for delete to authenticated using (created_by = (select auth.uid()));
 
--- 리뷰: 누구나 읽고, 자기 리뷰만 쓰고 고치고 지운다.
+-- 리뷰: 회원만 읽고, 자기 리뷰만 쓰고 고치고 지운다.
 drop policy if exists "reviews 누구나 읽기" on public.reviews;
-create policy "reviews 누구나 읽기" on public.reviews
-  for select to anon, authenticated using (true);
+drop policy if exists "reviews 회원 읽기" on public.reviews;
+create policy "reviews 회원 읽기" on public.reviews
+  for select to authenticated using (true);
 
 drop policy if exists "reviews 본인 작성" on public.reviews;
 create policy "reviews 본인 작성" on public.reviews
@@ -235,10 +321,11 @@ drop policy if exists "reviews 본인 삭제" on public.reviews;
 create policy "reviews 본인 삭제" on public.reviews
   for delete to authenticated using (author_id = (select auth.uid()));
 
--- 질문: 누구나 읽고, 자기 질문만 쓰고 고치고 지운다.
+-- 질문: 회원만 읽고, 자기 질문만 쓰고 고치고 지운다.
 drop policy if exists "questions 누구나 읽기" on public.questions;
-create policy "questions 누구나 읽기" on public.questions
-  for select to anon, authenticated using (true);
+drop policy if exists "questions 회원 읽기" on public.questions;
+create policy "questions 회원 읽기" on public.questions
+  for select to authenticated using (true);
 
 drop policy if exists "questions 본인 작성" on public.questions;
 create policy "questions 본인 작성" on public.questions
@@ -264,8 +351,9 @@ create policy "questions 본인 삭제" on public.questions
 revoke all on public.profiles, public.movies, public.reviews, public.questions, public.movie_summaries
   from anon, authenticated;
 
+-- 읽기는 회원만. anon 에는 어떤 테이블·뷰도 주지 않는다.
 grant select on public.profiles, public.movies, public.reviews, public.questions, public.movie_summaries
-  to anon, authenticated;
+  to authenticated;
 
 grant insert (tmdb_id, title, original_title, release_year, poster_path, overview,
               meeting_date, meeting_time, meeting_place)
@@ -286,3 +374,21 @@ grant delete                  on public.questions to authenticated;
 -- public 스키마의 함수는 Data API 의 RPC 로도 노출된다. 트리거 전용이므로 직접 부를 수 없게 한다.
 revoke execute on function public.handle_new_user()  from public, anon, authenticated;
 revoke execute on function public.touch_updated_at() from public, anon, authenticated;
+
+-- 방문자가 부를 수 있는 것은 가입 전 확인과 깨우기 함수뿐이다.
+revoke execute on function public.check_sign_up(text, text) from public, anon, authenticated;
+grant  execute on function public.check_sign_up(text, text) to anon, authenticated;
+revoke execute on function public.ping() from public, anon, authenticated;
+grant  execute on function public.ping() to anon;
+
+-- private 스키마의 함수는 트리거와 위 함수(security definer)만 쓴다.
+revoke execute on function private.is_valid_invite_code(text) from public, anon, authenticated;
+revoke execute on function private.require_invite_code()      from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 초대 코드 넣기 (이 파일과 따로 실행)
+-- ---------------------------------------------------------------------------
+-- 코드가 하나도 없으면 아무도 가입할 수 없다. 아래 줄을 복사해 값을 바꾼 뒤 SQL Editor 에서 실행한다.
+-- 진짜 코드를 이 파일에 적어 커밋하지 않는다. 바꿀 때는 새 코드를 넣고 옛 코드를 지운다(README 2번).
+-- insert into private.invite_codes (code) values ('여기에-초대-코드');
+-- delete from private.invite_codes where code = '옛-코드';

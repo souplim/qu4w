@@ -9,10 +9,10 @@
 
 | 누가   | 할 수 있는 일                                                                                                      |
 | ------ | ------------------------------------------------------------------------------------------------------------------ |
-| 방문자 | 영화 목록·상세, 별점 분포, 리뷰, 질문을 모두 읽는다                                                                |
-| 회원   | TMDB 에서 찾아 영화를 등록하고 모임 날짜·시간·장소를 정한다 · 자기가 등록한 영화의 모임을 고치고, 영화를 지운다 · 영화마다 리뷰 하나(별점 + 한 줄 평)를 남기고 고치고 지운다 · 질문을 올리고 고치고 지운다 |
+| 방문자 | 로그인하거나, 초대 코드로 가입한다. 그 밖의 화면과 데이터는 볼 수 없다                                             |
+| 회원   | 영화 목록·상세, 별점 분포, 리뷰, 질문을 읽는다 · TMDB 에서 찾아 영화를 등록하고 모임 날짜·시간·장소를 정한다 · 자기가 등록한 영화의 모임을 고치고, 영화를 지운다 · 영화마다 리뷰 하나(별점 + 한 줄 평)를 남기고 고치고 지운다 · 질문을 올리고 고치고 지운다 |
 
-권한은 화면이 아니라 DB 가 강제합니다(Supabase RLS). → [ADR-0001](./docs/adr/0001-supabase-auth-and-rls.md)
+권한은 화면이 아니라 DB 가 강제합니다(Supabase RLS). → [ADR-0001](./docs/adr/0001-supabase-auth-and-rls.md) · [ADR-0003](./docs/adr/0003-members-only-with-invite-code.md)
 
 ## 스택
 
@@ -34,12 +34,17 @@ pnpm install
 
 ### 2. Supabase
 
-1. 새 프로젝트를 만들고, **SQL Editor** 에 [`supabase/schema.sql`](./supabase/schema.sql) 을 그대로 붙여 실행합니다. 테이블 넷(`profiles` · `movies` · `reviews` · `questions`), 요약 뷰 `movie_summaries`, RLS 정책, 가입 시 프로필을 만드는 트리거가 한 번에 만들어집니다. 여러 번 돌려도 같은 결과가 됩니다.
-2. **Authentication > Sign In / Providers > Email** 에서 이메일 가입이 켜져 있는지 확인합니다.
-3. **가입 확인 메일을 쓸지 정합니다.** 같은 화면의 **Confirm email** 옵션입니다.
+1. 새 프로젝트를 만들고, **SQL Editor** 에 [`supabase/schema.sql`](./supabase/schema.sql) 을 그대로 붙여 실행합니다. 테이블 넷(`profiles` · `movies` · `reviews` · `questions`), 요약 뷰 `movie_summaries`, RLS 정책, 가입 시 초대 코드를 확인하고 프로필을 만드는 트리거가 한 번에 만들어집니다. 여러 번 돌려도 같은 결과가 됩니다.
+2. **초대 코드를 넣습니다.** 코드가 하나도 없으면 아무도 가입할 수 없습니다. 같은 SQL Editor 에서 실행하고, 코드는 회원에게만 공유합니다(8자 이상).
+   ```sql
+   insert into private.invite_codes (code) values ('여기에-초대-코드');
+   ```
+   코드를 바꿀 때는 새 코드를 넣고 `delete from private.invite_codes where code = '옛-코드';` 로 옛 코드를 지웁니다.
+3. **Authentication > Sign In / Providers > Email** 에서 이메일 가입이 켜져 있는지 확인합니다.
+4. **가입 확인 메일을 쓸지 정합니다.** 같은 화면의 **Confirm email** 옵션입니다.
    - **끄면** 가입 즉시 로그인됩니다. 지인끼리 쓰는 사이트라면 이쪽이 간단합니다.
    - **켜면** Supabase 기본 메일 발송기로는 시간당 몇 통만 보낼 수 있고, 프로젝트 팀원 주소로만 갈 수 있습니다. 실제로 운영하려면 **Authentication > Emails > SMTP Settings** 에 외부 SMTP(Resend 등)를 붙여야 합니다.
-4. **Authentication > URL Configuration** 의 **Site URL** 에 배포 주소를, **Redirect URLs** 에 `http://localhost:5174` 와 배포 주소를 넣습니다. 가입 확인 메일의 링크가 이 주소로 돌아옵니다.
+5. **Authentication > URL Configuration** 의 **Site URL** 에 배포 주소를, **Redirect URLs** 에 `http://localhost:5174` 와 배포 주소를 넣습니다. 가입 확인 메일의 링크가 이 주소로 돌아옵니다.
 
 | 환경변수                 | 대시보드 위치                                        |
 | ------------------------ | ---------------------------------------------------- |
@@ -76,7 +81,7 @@ SPA 리라이트, 보안 헤더, CSP 는 [`vercel.json`](./vercel.json) 에 있�
 
 ### Supabase 깨우기
 
-Supabase 무료 티어는 7일간 요청이 없으면 일시정지되므로, `vercel.json` 의 `crons` 가 매일 12:00 KST 에 [`/api/ping`](./api/ping.ts) 을 불러 `movies` 를 한 행 읽습니다. 실패는 함수 로그에 `[ping]` 으로 남습니다.
+Supabase 무료 티어는 7일간 요청이 없으면 일시정지되므로, `vercel.json` 의 `crons` 가 매일 12:00 KST 에 [`/api/ping`](./api/ping.ts) 을 불러 빈 함수 `public.ping()` 을 호출합니다. 테이블은 회원만 읽을 수 있어 이 함수만 anon 에게 열어 둡니다. 실패는 함수 로그에 `[ping]` 으로 남습니다.
 
 ## 운영
 
@@ -120,9 +125,10 @@ docs/adr/       결정 기록
 
 | 증상                                | 원인                                                                                                                                                                                       |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| "영화 목록 조회에 실패했습니다"     | 브라우저 Network 탭의 `/rest/v1/movie_summaries` 응답을 봅니다. `404` 는 `schema.sql` 미실행, `401` 은 키 문제, `403`(`permission denied`)은 GRANT 누락 — `schema.sql` 을 다시 실행하세요. |
-| 가입하면 "요청을 처리하지 못했어요" | 닉네임이 겹치거나 비어서 프로필 트리거가 실패했을 수 있습니다. Supabase **Logs > Postgres** 에서 `handle_new_user` 오류를 확인하세요.                                                      |
-| 가입했는데 확인 메일이 안 옴        | 기본 메일 발송기의 한도입니다. 위 **Supabase 3번** 을 보세요.                                                                                                                              |
+| "영화 목록 조회에 실패했습니다"     | 브라우저 Network 탭의 `/rest/v1/movie_summaries` 응답을 봅니다. `404` 는 `schema.sql` 미실행, `401` 은 키 문제, `403`(`permission denied`)은 로그인이 풀렸거나 GRANT 누락 — 다시 로그인해 보고, 그래도 같으면 `schema.sql` 을 다시 실행하세요. |
+| 가입하면 "초대 코드가 맞지 않아요"  | `select code from private.invite_codes;` 로 코드가 들어 있는지 확인하세요. 비어 있으면 아무도 가입할 수 없습니다(**Supabase 2번**).                                                         |
+| 가입하면 "요청을 처리하지 못했어요" | 가입 트리거가 실패했을 수 있습니다. Supabase **Logs > Postgres** 에서 `require_invite_code` · `handle_new_user` 오류를 확인하세요. `check_sign_up` 이 404 면 `schema.sql` 을 다시 실행하세요. |
+| 가입했는데 확인 메일이 안 옴        | 기본 메일 발송기의 한도입니다. 위 **Supabase 4번** 을 보세요.                                                                                                                              |
 | 영화 검색이 "검색에 실패했어요"     | 함수 로그의 `[tmdb-search]` 를 봅니다. `500` 은 `TMDB_READ_TOKEN` 누락, `502` 는 TMDB 가 토큰을 거절(v3 키를 넣은 경우가 흔함)한 것입니다.                                                 |
 | 포스터가 안 뜸 (배포 환경만)        | CSP `img-src` 를 확인하세요.                                                                                                                                                               |
 | 배포 후 새로고침하면 404            | `vercel.json` 의 `rewrites` 를 확인하세요. `/api/` 는 리라이트에서 빠져 있어야 합니다.                                                                                                     |

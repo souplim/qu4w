@@ -120,7 +120,7 @@ describe('환경변수', () => {
 });
 
 describe('Supabase 요청', () => {
-  test('movies 를 anon 키로 한 행만 읽는다', async () => {
+  test('테이블을 읽지 않고 anon 이 부를 수 있는 ping 함수만 부른다', async () => {
     stubSupabaseEnv();
     const fetchMock = vi.fn().mockResolvedValue(new Response('[]', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
@@ -129,7 +129,7 @@ describe('Supabase 요청', () => {
     await handler(requestWith(), response);
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe(`${URL_VALUE}/rest/v1/movies?select=id&limit=1`);
+    expect(url).toBe(`${URL_VALUE}/rest/v1/rpc/ping`);
     expect(init.headers).toMatchObject({ apikey: KEY_VALUE });
     // 깨우기 전용이므로 읽기만 해야 한다.
     expect(init.method).toBeUndefined();

@@ -4,7 +4,7 @@
 
 그래서 이메일·비밀번호 가입(Supabase Auth)을 쓰고, 모든 쓰기 규칙을 `supabase/schema.sql` 의 RLS 정책과 컬럼 단위 GRANT 로 DB 에 둔다.
 
-- 읽기는 누구나(`anon` 포함) 한다. 가입하지 않은 사람도 리뷰를 읽을 수 있어야 링크를 공유할 수 있다.
+- ~~읽기는 누구나(`anon` 포함) 한다.~~ → [ADR-0003](./0003-members-only-with-invite-code.md) 에서 회원만 읽도록 바꿨다.
 - 쓰기는 `auth.uid()` 가 작성자와 같을 때만 통과한다. 작성자 컬럼(`author_id`, `created_by`)은 클라이언트가 보내지 않고 DB 기본값(`auth.uid()`)이 채운다.
 - 리뷰 수정은 `score` · `body` 컬럼에만 권한이 있다. 리뷰를 다른 영화로 옮기는 update 는 권한 단계에서 거절된다.
 - 한 회원 한 리뷰는 `unique (movie_id, author_id)` 가 보장한다.

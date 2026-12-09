@@ -1,11 +1,12 @@
 /**
  * Supabase 무료 티어는 7일간 요청이 없으면 프로젝트를 일시정지시킨다.
- * 하루 한 번 아무 테이블이나 읽어 깨어 있게 둔다. 스케줄은 vercel.json 의 crons 에 있다.
+ * 하루 한 번 Supabase 에 요청을 보내 깨어 있게 둔다. 스케줄은 vercel.json 의 crons 에 있다.
+ * 테이블은 회원만 읽을 수 있으므로, anon 에게 열어 둔 빈 함수 public.ping() 을 부른다.
  * 응답 내용은 쓰지 않는다. 요청이 갔다는 사실만이 목적이다.
  */
 import { type ApiRequest, type ApiResponse, readEnv } from './_lib/http';
 
-const PING_PATH = '/rest/v1/movies?select=id&limit=1';
+const PING_PATH = '/rest/v1/rpc/ping';
 const TIMEOUT_MS = 10_000;
 
 export default async function handler(request: ApiRequest, response: ApiResponse): Promise<void> {
